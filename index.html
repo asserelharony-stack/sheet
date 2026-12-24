@@ -192,6 +192,10 @@ label{font-size:12px;color:var(--mut);display:block;margin-top:14px}
           <div class="vseg" id="vseg2"><button data-g="f" onclick="setVoice('f')">ست</button><button data-g="m" onclick="setVoice('m')">راجل</button></div>
           <button class="btn speak" onclick="speakSample()">جرّب الصوت</button>
         </div>
+        <div class="vbar">
+          <span class="lbl">مصدر الصوت:</span>
+          <div class="vseg" id="vseg5"><button data-e="auto" onclick="setEngine('auto')">تلقائي</button><button data-e="browser" onclick="setEngine('browser')">الموبايل</button><button data-e="gtts" onclick="setEngine('gtts')">جوجل</button></div>
+        </div>
         <div class="note" id="voiceNote"></div>
         <div class="sub" style="margin-top:14px">أصوات السيرفر: دوس على أي صوت تسمعه، واللي يعجبك اختاره.</div>
         <div class="anchips" id="vlist"></div>
@@ -295,6 +299,7 @@ if(!db.timerMode)db.timerMode='auto';
 if(!db.defMin)db.defMin=15;
 if(db.voiceOk!==true)db.voiceOk=false;
 if(!db.voiceSrc)db.voiceSrc='browser';
+if(!db.voiceEngine)db.voiceEngine='auto';
 let cur=null, si=0, qi=0, files=[];
 
 function go(v){
@@ -535,6 +540,38 @@ const VOICES={
       step();
     },
     stop:function(){ speakTok++; try{ if(srvAudio){ srvAudio.pause(); srvAudio=null; } }catch(e){} try{ speechSynthesis.cancel(); }catch(e){} }
+  },
+  gtts:{
+    id:'gtts', label:'صوت جوجل (صوت واحد)',
+    speak:function(text,done){
+      const tok=++speakTok;
+      const list=chunksOf(text,140);
+      let i=0, dead=false;
+      const step=function(){
+        if(tok!==speakTok||dead) return;
+        if(i>=list.length){ done&&done(); return; }
+        const q=list[i++];
+        const url='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q='+encodeURIComponent(q);
+        let fin=false;
+        const a=new Audio(url);
+        srvAudio=a;
+        const ok=function(){
+          if(fin) return; fin=true;
+          step();
+        };
+        const bad=function(){
+          if(fin||dead) return; fin=true; dead=true;
+          VOICES.browser.speak(list.slice(i-1).join(' '),done);
+        };
+        a.onended=ok; a.onerror=bad;
+        try{
+          const pr=a.play();
+          if(pr&&pr.catch) pr.catch(bad);
+        }catch(e){ bad(); }
+      };
+      step();
+    },
+    stop:function(){ speakTok++; try{ if(srvAudio){ srvAudio.pause(); srvAudio=null; } }catch(e){} }
   }
 };
 function blobUrl(b64,mime){
@@ -606,13 +643,17 @@ function prefetch(text){
   step();
 }
 function narrator(){
-  return (db.voiceOk===true && hasServerVoice()) ? VOICES.server : VOICES.browser;
+  if(db.voiceOk===true && hasServerVoice()) return VOICES.server;
+  if(db.voiceEngine==='browser') return VOICES.browser;
+  if(db.voiceEngine==='gtts') return VOICES.gtts;
+  return arVoices().length ? VOICES.browser : VOICES.gtts;
 }
 function voiceLabel(){
-  const n=narrator();
+  const n=narrator(), ar=arVoices();
   if(n.id==='server') return 'الصوت دلوقتي: صوت طبيعي من السيرفر · '+(db.voice==='m'?'راجل':'ست')+' · '+voiceNameFor()+'.';
-  const ar=arVoices(), v=pickVoice(db.voice||'f');
-  if(!ar.length) return 'الصوت دلوقتي: صوت الموبايل. مفيش صوت عربي مسجّل على الجهاز، فلو مش سامع كلام نزّل صوت عربي (Google TTS) من إعدادات الموبايل.';
+  if(n.id==='gtts') return 'الصوت دلوقتي: صوت جوجل. صوت واحد بس، مفيش ست ولا راجل. شغال من غير ما الموبايل يكون فيه صوت عربي · '+(ar.length?('فيه '+ar.length+' صوت عربي على الجهاز تقدر تجربه من فوق'):'مفيش صوت عربي على الجهاز')+'.';
+  const v=pickVoice(db.voice||'f');
+  if(!ar.length) return 'الصوت دلوقتي: صوت الموبايل. مفيش صوت عربي مسجّل على الجهاز.';
   return 'الصوت دلوقتي: صوت الموبايل ('+(v?v.name:'العربي الافتراضي')+') · '+ar.length+' صوت عربي على الجهاز · صوت السيرفر لسه ما اشتغلش، وأول ما يشتغل هيتحول لوحده.';
 }
 function markVoice(){
@@ -621,11 +662,15 @@ function markVoice(){
   document.querySelectorAll('#vseg3 button').forEach(function(b){ b.classList.toggle('on',(b.dataset.g==='on')===!!db.timer); });
   document.querySelectorAll('#vseg4 button').forEach(function(b){ b.classList.toggle('on',b.dataset.g===(db.timerMode||'auto')); });
   const n=document.getElementById('voiceNote'); if(n) n.textContent=voiceLabel();
+  document.querySelectorAll('#vseg5 button').forEach(function(b){ b.classList.toggle('on',b.dataset.e===(db.voiceEngine||'auto')); });
+  const single=narrator().id==='gtts';
+  document.querySelectorAll('#vseg,#vseg2').forEach(function(seg){ seg.classList.toggle('hide',single); });
   renderVoiceList();
   renderDefPick();
 }
 function setVoice(g){ db.voice=g; saveDB(); markVoice(); stopSpeak(); }
 function setTimer(on){ db.timer=!!on; saveDB(); markVoice(); if(cur){ if(db.timer) ensureChallenge(); else renderTimer(); } }
+function setEngine(e){ db.voiceEngine=e; saveDB(); stopSpeak(); markVoice(); }
 function setTimerMode(m){ db.timerMode=m; saveDB(); markVoice(); if(cur&&!cur.challenge&&db.timer) ensureChallenge(); }
 
 function speakText(text,onDone){ narrator().speak(text,onDone); }

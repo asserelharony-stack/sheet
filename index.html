@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شيت</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#08080d;--bg2:#0e0d17;--line:#1d1c2b;--wh:#f4f4f7;--mut:#8a8699;--pur:#8b5cf6;--pur2:#c4b5fd;--ok:#34d399;--bad:#f87171}
+body{background:var(--bg);color:var(--wh);font-family:'Noto Sans Arabic','Segoe UI',Tahoma,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+.wrap{display:flex;min-height:100vh}
+.side{width:250px;flex:none;border-left:1px solid var(--line);background:#0b0a12;padding:20px 14px;display:flex;flex-direction:column;gap:8px}
+.logo{display:flex;align-items:center;gap:9px;font-size:23px;font-weight:700;padding:4px 8px 12px}
+.logo i{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#8b5cf6,#c4b5fd);display:block}
+.navi{padding:10px 12px;border-radius:10px;font-size:13.5px;color:#c9c4da;cursor:pointer;border:1px solid transparent}
+.navi:hover{background:#12111c}
+.navi.on{background:rgba(139,92,246,.14);border-color:rgba(139,92,246,.4);color:#fff;font-weight:600}
+.lec{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;font-size:13px;color:#c9c4da;cursor:pointer}
+.lec:hover{background:#12111c}
+.lec span{font-size:10px;color:#7c7891}
+.main{flex:1;padding:24px 28px 40px;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.crumb{font-size:11.5px;letter-spacing:1.5px;color:var(--mut)}
+h1{font-size:clamp(21px,2.6vw,29px);font-weight:700;margin-top:4px}
+h1 em{font-style:normal;color:#a78bfa}
+.pill{background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.35);color:var(--pur2);font-size:11.5px;padding:6px 13px;border-radius:999px}
+.btn{font-size:13px;padding:10px 16px;border-radius:11px;border:1px solid var(--line);background:#12111c;color:#d6d1e6;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:#3a3650}
+.btn.p{background:var(--wh);color:#0a0a10;font-weight:700;border-color:var(--wh)}
+.btn.g{background:rgba(139,92,246,.16);border-color:rgba(139,92,246,.45);color:var(--pur2);font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{font-size:14px;font-weight:700;margin-bottom:3px}
+.card .sub{font-size:11.5px;color:#7c7891;margin-bottom:14px}
+.tabs{display:flex;gap:8px;margin:18px 0 16px;flex-wrap:wrap}
+.tab{font-size:13px;padding:9px 17px;border-radius:999px;background:#12111c;border:1px solid var(--line);color:#a9a4bd;cursor:pointer}
+.tab.on{background:var(--wh);color:#0a0a10;font-weight:700;border-color:var(--wh)}
+.grid{display:grid;grid-template-columns:1fr 320px;gap:18px;align-items:start}
+@media(max-width:900px){.wrap{flex-direction:column}.side{width:auto;border-left:none;border-bottom:1px solid var(--line);flex-direction:row;overflow-x:auto;align-items:center}.logo{padding:4px 8px}.main{padding:16px}.grid{grid-template-columns:1fr}}
+.snum{font-size:11px;letter-spacing:2px;color:var(--pur2);margin-bottom:9px}
+.sh{font-size:19px;font-weight:700;line-height:1.4;margin-bottom:11px}
+.sb{font-size:14.5px;line-height:2;color:#d6d1e6}
+.sb b{color:#fff}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}
+.dots{display:flex;gap:5px;flex-wrap:wrap;max-width:50%}
+.dot{width:7px;height:7px;border-radius:50%;background:#2b2940;cursor:pointer}
+.dot.on{background:var(--pur2)}
+.q{font-size:15px;line-height:1.7;margin-bottom:13px;font-weight:600}
+.opt{font-size:13.5px;color:#c9c4da;border:1px solid #232134;border-radius:11px;padding:12px 14px;margin-bottom:9px;display:flex;gap:10px;align-items:center;cursor:pointer}
+.opt:hover{border-color:#3a3650}
+.opt i{width:17px;height:17px;border-radius:50%;border:1.5px solid #3a3650;flex:none}
+.opt.right{border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.09);color:#d1fae5}
+.opt.right i{background:var(--ok);border-color:var(--ok)}
+.opt.wrong{border-color:rgba(248,113,113,.55);background:rgba(248,113,113,.09);color:#fee2e2}
+.opt.wrong i{background:var(--bad);border-color:var(--bad)}
+.why{font-size:12.5px;line-height:1.9;color:#a9a4bd;background:#100f1a;border:1px solid var(--line);border-radius:11px;padding:12px;margin-top:6px;display:none}
+.why.show{display:block}
+.stat{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.stat div{flex:1;min-width:70px;background:#100f1a;border:1px solid var(--line);border-radius:11px;padding:10px;text-align:center}
+.stat b{display:block;font-size:16px;color:var(--pur2)}
+.stat small{font-size:10px;color:#7c7891}
+.hide{display:none!important}
+.lects{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:18px}
+.lcard{background:var(--bg2);border:1px solid var(--line);border-radius:15px;padding:18px;cursor:pointer;transition:.15s}
+.lcard:hover{border-color:rgba(139,92,246,.5);transform:translateY(-2px)}
+.lcard b{font-size:15px;display:block;margin-bottom:6px}
+.lcard small{color:var(--mut);font-size:11.5px}
+.lcard .bar{height:5px;border-radius:3px;background:#232134;margin-top:12px;overflow:hidden}
+.lcard .bar i{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#c4b5fd)}
+.drop{border:1.5px dashed rgba(167,139,250,.45);background:rgba(139,92,246,.05);border-radius:14px;padding:26px;text-align:center;color:var(--mut);font-size:13px;cursor:pointer;margin-top:12px}
+.drop:hover{background:rgba(139,92,246,.09)}
+.drop b{color:var(--pur2);display:block;margin-bottom:6px;font-size:14px}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font-size:11.5px;background:#141322;border:1px solid var(--line);border-radius:999px;padding:6px 11px;color:#c9c4da}
+input[type=text],input[type=password]{width:100%;background:#100f1a;border:1px solid var(--line);color:var(--wh);border-radius:10px;padding:11px 13px;font-size:13px;font-family:inherit;margin-top:6px}
+label{font-size:12px;color:var(--mut);display:block;margin-top:14px}
+.msg{font-size:12.5px;padding:11px 13px;border-radius:10px;margin-top:12px;display:none}
+.msg.show{display:block}
+.msg.err{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.4);color:#fecaca}
+.msg.ok{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4);color:#d1fae5}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:10px}
+.th{height:110px;border-radius:10px;border:1px solid #26243a;background:#100f1c center/cover no-repeat;cursor:pointer;position:relative}
+.th span{position:absolute;bottom:6px;right:8px;font-size:9.5px;color:#cfc9dd;background:rgba(0,0,0,.5);padding:1px 6px;border-radius:6px}
+#zoom{position:fixed;inset:0;background:rgba(5,5,10,.94);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+#zoom img{max-width:100%;max-height:100%;border-radius:10px}
+.spin{width:18px;height:18px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;display:inline-block;animation:sp .8s linear infinite;vertical-align:-3px;margin-left:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="side">
+    <div class="logo"><i></i>شيت</div>
+    <div class="navi on" data-go="home">محاضراتي</div>
+    <div class="navi" data-go="new">+ محاضرة جديدة</div>
+    <div class="navi" data-go="settings">الإعدادات</div>
+    <div id="sideList" style="margin-top:8px"></div>
+  </aside>
+
+  <main class="main">
+    <section id="v-home">
+      <div class="top">
+        <div><div class="crumb">شيت</div><h1>محاضراتي<em>.</em></h1></div>
+        <button class="btn p" onclick="go('new')">+ محاضرة جديدة</button>
+      </div>
+      <div class="lects" id="homeList"></div>
+      <div class="card" id="empty" style="margin-top:18px">
+        <h3>لسه مفيش محاضرات</h3>
+        <div class="sub">ارمي السلايدات وأنا أشرحها بالمصري وأعمل عليها أسئلة.</div>
+        <button class="btn g" onclick="go('new')">ابعت أول محاضرة</button>
+      </div>
+    </section>
+
+    <section id="v-new" class="hide">
+      <div class="top"><div><div class="crumb">محاضرة جديدة</div><h1>ارمي <em>السلايدات</em></h1></div></div>
+      <div class="card" style="margin-top:16px;max-width:760px">
+        <h3>1. اسم المحاضرة</h3>
+        <input type="text" id="newTitle" placeholder="مثال: General Examination">
+        <h3 style="margin-top:18px">2. السلايدات</h3>
+        <div class="sub">صور أو PDF. كل ملف بيتحسب سلايد.</div>
+        <div class="drop" id="drop"><b>دوس هنا واختار الملفات</b>أو اسحبهم وارميهم هنا</div>
+        <input type="file" id="fileIn" multiple accept="image/*,application/pdf" class="hide">
+        <div class="files" id="files"></div>
+        <div class="msg" id="newMsg"></div>
+        <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn p" id="genBtn">اشرحها بالمصري</button>
+          <button class="btn" id="clearBtn">مسح</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="v-settings" class="hide">
+      <div class="top"><div><div class="crumb">الإعدادات</div><h1>المفتاح<em>.</em></h1></div></div>
+      <div class="card" style="margin-top:16px;max-width:640px">
+        <h3>الموقع ده بيشرح لوحده</h3>
+        <div class="sub">انت بترمي السلايدات، وهو يشرحها بالمصري ويعمل الأسئلة. مفيش إعدادات محتاجة منك.</div>
+        <div class="stat" style="margin-top:6px"><div><b>5</b><small>محاضرات في اليوم</small></div><div><b>25</b><small>سلايد في المحاضرة</small></div></div>
+        <div class="sub" style="margin-top:16px">التقدم بيتحفظ على جهازك انت بس.</div>
+      </section>
+
+    <section id="v-lec" class="hide">
+      <div class="top">
+        <div><div class="crumb" id="lecCrumb">محاضرة</div><h1 id="lecTitle"></h1></div>
+        <div class="pill" id="lecPill"></div>
+      </div>
+      <div class="tabs">
+        <div class="tab on" data-t="s">الشرح</div>
+        <div class="tab" data-t="q">أسئلة <span id="qcount"></span></div>
+        <div class="tab" data-t="i">السلايدات</div>
+      </div>
+      <div class="grid">
+        <div>
+          <section id="tab-s"><div class="card">
+            <div class="snum" id="snum"></div>
+            <div class="sh" id="sh"></div>
+            <div class="sb" id="sb"></div>
+            <div class="nav"><button class="btn" id="prev">اللي قبله</button><div class="dots" id="dots"></div><button class="btn p" id="next">اللي بعده</button></div>
+          </div></section>
+          <section id="tab-q" class="hide"><div class="card">
+            <h3>اختبر نفسك</h3><div class="sub" id="qsub"></div>
+            <div class="q" id="qq"></div><div id="qopts"></div><div class="why" id="why"></div>
+            <div class="nav"><button class="btn" id="qprev">السؤال اللي قبله</button><button class="btn p" id="qnext">اللي بعده</button></div>
+          </div></section>
+          <section id="tab-i" class="hide"><div class="card">
+            <h3>السلايدات</h3><div class="sub">دوس على أي سلايد يكبّر</div>
+            <div class="thumbs" id="lecThumbs"></div>
+          </div></section>
+        </div>
+        <div>
+          <div class="card"><h3>أرقام مهمة</h3><div class="sub">من المحاضرة</div><div class="stat" id="lecStats"></div></div>
+          <div class="card" style="margin-top:14px"><h3>تقدمك</h3><div class="sub" id="progNote"></div><div class="stat"><div><b id="progPct">0%</b><small>خلصت</small></div><div><b id="progRight">0</b><small>صح</small></div></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="zoom" onclick="this.style.display='none'"><img id="zoomImg" alt=""></div>
+
+<script>
+const PROMPT="انت مدرس طب مصري بيفهم الطلبة. هتاخد سلايدات محاضرة وتشرحها.\n\n1) اشرح بالمصري العامي (لهجة مصرية طبيعية زي مدرس بيكلم طلبة)، سلايد ورا سلايد بالترتيب.\n2) المصطلحات الطبية والمهمة تسيبها بالإنجليزي ومكتوبة صح.\n3) جمل قصيرة من غير حشو.\n4) ممنوع كلام AI: مفيش مقدمات ولا خواتيم.\n5) لكل سلايد عنوان قصير وشرح 2-5 أسطر، تستخدم <b> و<br> بس.\n6) اعمل 8 أسئلة MCQ، 4 اختيارات، والإجابة والسبب بجملة بالمصري.\n7) طلّع 3-6 أرقام مهمة.\n\nرجّع JSON بس بالشكل ده: {\"lecture_title\":\"...\",\"slides\":[{\"title\":\"...\",\"body\":\"...\"}],\"questions\":[{\"q\":\"...\",\"options\":[\"\",\"\",\"\",\"\"],\"answer_index\":0,\"why\":\"...\"}],\"key_numbers\":[{\"v\":\"...\",\"label\":\"...\"}]}\n";
+const CFG={model:'gemini-3.5-flash-lite'};
+const LS='sheet-app-v1';
+let db=JSON.parse(localStorage.getItem(LS)||'{"lectures":[],"key":"","model":"gemini-3.5-flash-lite"}');
+const saveDB=()=>localStorage.setItem(LS,JSON.stringify(db));
+let cur=null, si=0, qi=0, files=[];
+
+function go(v){
+  ['home','new','settings','lec'].forEach(k=>document.getElementById('v-'+k).classList.add('hide'));
+  document.getElementById('v-'+v).classList.remove('hide');
+  document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.go===v));
+  if(v==='home') renderHome();
+}
+document.querySelectorAll('.navi').forEach(n=>n.onclick=()=>go(n.dataset.go));
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on')); t.classList.add('on');
+  ['s','q','i'].forEach(k=>document.getElementById('tab-'+k).classList.add('hide'));
+  document.getElementById('tab-'+t.dataset.t).classList.remove('hide');
+});
+
+function renderHome(){
+  const h=document.getElementById('homeList'), e=document.getElementById('empty');
+  h.innerHTML=db.lectures.map(l=>{
+    const done=l.si||0, pct=Math.round(((done+1)/Math.max(1,l.slides.length))*100);
+    return '<div class="lcard" onclick="openLec(\''+l.id+'\')"><b>'+esc(l.title)+'</b><small>'+l.slides.length+' سلايد · '+l.questions.length+' سؤال</small><div class="bar"><i style="width:'+pct+'%"></i></div></div>';
+  }).join('');
+  e.classList.toggle('hide', db.lectures.length>0);
+  document.getElementById('sideList').innerHTML=db.lectures.map(l=>'<div class="lec" onclick="openLec(\''+l.id+'\')">'+esc(l.title)+'<span>'+l.slides.length+'</span></div>').join('');
+}
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const drop=document.getElementById('drop'), fileIn=document.getElementById('fileIn');
+drop.onclick=()=>fileIn.click();
+drop.ondragover=e=>{e.preventDefault();drop.style.background='rgba(139,92,246,.12)'};
+drop.ondragleave=()=>{drop.style.background=''};
+drop.ondrop=e=>{e.preventDefault();drop.style.background='';addFiles(e.dataTransfer.files)};
+fileIn.onchange=e=>addFiles(e.target.files);
+function addFiles(list){ for(const f of list){ if(files.length<25) files.push(f); } renderFiles(); }
+function renderFiles(){
+  document.getElementById('files').innerHTML=files.map(f=>'<span class="chip">'+esc(f.name)+' · '+Math.round(f.size/1024)+'KB</span>').join('');
+}
+document.getElementById('clearBtn').onclick=()=>{files=[];renderFiles();document.getElementById('newTitle').value='';};
+
+function fileToB64(f){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result.split(',')[1]); r.onerror=rej; r.readAsDataURL(f); }); }
+
+document.getElementById('genBtn').onclick=async()=>{
+  const msg=document.getElementById('newMsg');
+  const title=document.getElementById('newTitle').value.trim()||'محاضرة';
+  msg.className='msg'; msg.textContent='';
+  if(!files.length){ msg.className='msg show err'; msg.textContent='ارمي السلايدات الأول.'; return; }
+  const btn=document.getElementById('genBtn'); btn.disabled=true; btn.innerHTML='بيشرح... <span class="spin"></span>';
+  try{
+    const parts=[{text:PROMPT}];
+    const fileParts=[];
+    for(const f of files){ fileParts.push({mime:f.type||'image/jpeg',data:await fileToB64(f)}); }
+    let data=null;
+    if(window.google && google.script && google.script.run){
+      const txt=await new Promise((res,rej)=>{
+        google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(new Error(e && e.message ? e.message : 'مشكلة في السيرفر')))
+          .explain(JSON.stringify({prompt:PROMPT,files:fileParts}));
+      });
+      data=JSON.parse(txt);
+    } else {
+      throw new Error('الموقع لازم يفتح من لينك جوجل.');
+    }
+    const imgs=[];
+    for(const f of files){ if(f.type.startsWith('image/')) imgs.push(await new Promise(res=>{const rd=new FileReader();rd.onload=()=>res(rd.result);rd.readAsDataURL(f);})); }
+    const lec={id:'l'+Date.now(),title:(data.lecture_title||title),created:Date.now(),si:0,slides:data.slides||[],questions:data.questions||[],key_numbers:data.key_numbers||[],images:imgs};
+    db.lectures.unshift(lec); saveDB();
+    files=[]; renderFiles(); document.getElementById('newTitle').value='';
+    openLec(lec.id);
+  }catch(err){
+    msg.className='msg show err'; msg.textContent='حصلت مشكلة: '+err.message;
+  }finally{ btn.disabled=false; btn.textContent='اشرحها بالمصري'; }
+};
+
+
+
+function openLec(id){
+  cur=db.lectures.find(l=>l.id===id); if(!cur) return;
+  si=cur.si||0; qi=0;
+  document.getElementById('lecTitle').textContent=cur.title;
+  document.getElementById('lecCrumb').textContent='محاضرة';
+  document.getElementById('lecPill').textContent='الشرح + الأسئلة + السلايدات في صفحة واحدة';
+  document.getElementById('qcount').textContent='('+cur.questions.length+')';
+  document.getElementById('lecStats').innerHTML=(cur.key_numbers||[]).map(k=>'<div><b>'+esc(k.v)+'</b><small>'+esc(k.label)+'</small></div>').join('')||'<div><b>—</b><small>—</small></div>';
+  document.getElementById('lecThumbs').innerHTML=(cur.images||[]).map((u,i)=>'<div class="th" style="background-image:url('+u+')" onclick="zoom(this)" data-u="'+i+'"><span>سلايد '+(i+1)+'</span></div>').join('')||'<div class="sub">مفيش صور محفوظة.</div>';
+  go('lec'); renderSlide(); renderQ(); saveDB();
+}
+function zoom(el){ document.getElementById('zoomImg').src=(cur.images||[])[+el.dataset.u]; document.getElementById('zoom').style.display='flex'; }
+
+function renderSlide(){
+  if(!cur||!cur.slides.length) return;
+  const s=cur.slides[si];
+  document.getElementById('snum').textContent='سلايد '+(si+1)+' من '+cur.slides.length;
+  document.getElementById('sh').textContent=s.title||'';
+  document.getElementById('sb').innerHTML=(s.body||'').replace(/<script/gi,'&lt;script');
+  document.getElementById('prev').disabled=si===0;
+  document.getElementById('next').disabled=si===cur.slides.length-1;
+  document.getElementById('dots').innerHTML=cur.slides.map((_,k)=>'<div class="dot '+(k===si?'on':'')+'" data-k="'+k+'"></div>').join('');
+  document.querySelectorAll('#dots .dot').forEach(d=>d.onclick=()=>{si=+d.dataset.k;renderSlide();});
+  cur.si=si; saveDB(); progress();
+}
+function renderQ(){
+  if(!cur) return;
+  if(!cur.questions.length){ document.getElementById('qq').textContent='مفيش أسئلة في المحاضرة دي.'; document.getElementById('qopts').innerHTML=''; return; }
+  const q=cur.questions[qi];
+  cur.answers=cur.answers||{};
+  document.getElementById('qsub').textContent='سؤال '+(qi+1)+' من '+cur.questions.length;
+  document.getElementById('qq').textContent=q.q;
+  document.getElementById('qopts').innerHTML=q.options.map((o,k)=>{
+    let cls='opt';
+    if(cur.answers[qi]!==undefined){ if(k===q.answer_index)cls+=' right'; else if(k===cur.answers[qi])cls+=' wrong'; }
+    return '<div class="'+cls+'" data-k="'+k+'"><i></i>'+esc(o)+'</div>';
+  }).join('');
+  const w=document.getElementById('why');
+  if(cur.answers[qi]!==undefined){ w.classList.add('show'); w.textContent=q.why||''; } else w.classList.remove('show');
+  document.querySelectorAll('#qopts .opt').forEach(el=>el.onclick=()=>{
+    if(cur.answers[qi]!==undefined) return;
+    cur.answers[qi]=+el.dataset.k; saveDB(); renderQ(); progress();
+  });
+  document.getElementById('qprev').disabled=qi===0;
+  document.getElementById('qnext').disabled=qi===cur.questions.length-1;
+}
+function progress(){
+  if(!cur) return;
+  const a=cur.answers||{};
+  const answered=Object.keys(a).length;
+  const right=Object.keys(a).filter(k=>a[k]===cur.questions[k].answer_index).length;
+  const pct=Math.round(((si+1)/Math.max(1,cur.slides.length))*50+(cur.questions.length?answered/cur.questions.length*50:50));
+  document.getElementById('progPct').textContent=pct+'%';
+  document.getElementById('progRight').textContent=right;
+  document.getElementById('progNote').textContent=answered?('جاوبت '+answered+' من '+cur.questions.length):'لسه ما جاوبتش';
+}
+document.getElementById('prev').onclick=()=>{ if(si>0){si--;renderSlide();} };
+document.getElementById('next').onclick=()=>{ if(cur&&si<cur.slides.length-1){si++;renderSlide();} };
+document.getElementById('qprev').onclick=()=>{ if(qi>0){qi--;renderQ();} };
+document.getElementById('qnext').onclick=()=>{ if(cur&&qi<cur.questions.length-1){qi++;renderQ();} };
+
+renderHome();
+</script>
+</body></html>

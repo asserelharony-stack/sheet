@@ -172,17 +172,22 @@ label{font-size:12px;color:var(--mut);display:block;margin-top:14px}
           <button class="btn speak" onclick="speakSample()">جرّب الصوت</button>
         </div>
         <div class="note" id="voiceNote"></div>
-        <h3 style="margin-top:22px">التحدي</h3>
-        <div class="sub">كل محاضرة ليها وقت على حسب صعوبتها. لو الوقت خلص، ما بتوقفش، بيفضل يديك أسئلة.</div>
+        <h3 style="margin-top:22px">وقت التحدي</h3>
+        <div class="sub">يا الموقع يحسب الوقت اللي المحاضرة محتاجاه، يا انت تختار وقتك. ولو الوقت خلص، ما بيوقفش، بيفضل يديك أسئلة.</div>
         <div class="vbar">
-          <div class="vseg" id="vseg3"><button data-g="on" onclick="setTimer(true)">شغال</button><button data-g="off" onclick="setTimer(false)">مقفول</button></div>
+          <div class="vseg" id="vseg3"><button data-g="on" onclick="setTimer(true)">التحدي شغال</button><button data-g="off" onclick="setTimer(false)">مقفول</button></div>
         </div>
+        <div class="vbar">
+          <div class="vseg" id="vseg4"><button data-g="auto" onclick="setTimerMode('auto')">الموقع يقدّر</button><button data-g="ask" onclick="setTimerMode('ask')">أنا أختار</button></div>
+        </div>
+        <div class="note">لو اخترت "أنا أختار"، ده الوقت اللي هيبقى جاهز ليك (بتقدر تغيّره في أي وقت):</div>
+        <div class="anchips" id="defPick"></div>
       </section>
 
     <section id="v-lec" class="hide">
       <div class="top">
         <div><div class="crumb" id="lecCrumb">محاضرة</div><h1 id="lecTitle"></h1></div>
-        <div class="topR"><div class="pill" id="lecPill"></div><div class="tchip hide" id="timerChip"></div></div>
+        <div class="topR"><div class="pill" id="lecPill"></div><div class="tchip hide" id="timerChip" onclick="renderTimePick()" style="cursor:pointer"></div></div>
       </div>
       <div class="vbar">
         <span class="lbl">صوت الشرح:</span>
@@ -190,6 +195,10 @@ label{font-size:12px;color:var(--mut);display:block;margin-top:14px}
         <button class="btn speak" id="speakNow" onclick="speakSlide()">🔊 اسمع السلايد</button>
         <button class="btn" id="speakAllBtn" onclick="speakAll()">▶ اسمع الشرح كله</button>
         <button class="btn hide" id="speakStop" onclick="stopSpeak()">⏹ وقف</button>
+      </div>
+      <div class="vbar hide" id="timeRow">
+        <span class="lbl">وقت التحدي:</span>
+        <div class="anchips" id="timePick" style="margin:0"></div>
       </div>
       <div class="banner" id="expBanner">⏱ <b>الوقت خلص.</b> خلص وقت الشرح، بس الأسئلة شغالة: جاوب وهات غيرها براحتك.<div><button class="btn" onclick="restartChallenge()">ابدأ وقت جديد</button></div></div>
       <div class="tabs">
@@ -257,6 +266,8 @@ let db=JSON.parse(localStorage.getItem(LS)||'{"lectures":[],"key":"","model":"ge
 const saveDB=()=>localStorage.setItem(LS,JSON.stringify(db));
 if(db.timer===undefined)db.timer=true;
 if(!db.voice)db.voice='f';
+if(!db.timerMode)db.timerMode='auto';
+if(!db.defMin)db.defMin=15;
 let cur=null, si=0, qi=0, files=[];
 
 function go(v){
@@ -341,7 +352,8 @@ function openLec(id){
   const dead=!!(cur.challenge&&cur.challenge.done);
   document.getElementById('expBanner').classList.toggle('show',dead);
   document.getElementById('qmore').classList.toggle('hide',!dead);
-  startChallenge(false);
+  if(db.timer) ensureChallenge(); else renderTimer();
+  startTicker();
   saveDB();
 }
 function zoom(el){ document.getElementById('zoomImg').src=(cur.images||[])[+el.dataset.u]; document.getElementById('zoom').style.display='flex'; }
@@ -394,9 +406,12 @@ document.getElementById('next').onclick=()=>{ if(cur&&si<cur.slides.length-1){si
 document.getElementById('qprev').onclick=()=>{ if(qi>0){qi--;renderQ();} };
 document.getElementById('qnext').onclick=()=>{ if(cur&&qi<cur.questions.length-1){qi++;renderQ();} };
 
-/* ==================== الصوت ==================== */
-const VG={f:{p:1.25,r:.95},m:{p:.7,r:.9}};
-let speakingAll=false, speakTok=0, tInt=0;
+/* ==================== الصوت: مصدر واحد ==================== */
+/* كل حاجة بتقرا من هنا: اللاعب، اختيار ست/راجل، ومصدر الصوت.
+   لو عايز تحط صوت طبيعي من السيرفر، ضيف دالة narrate في Apps Script
+   وهيشتغل لوحده من غير ما نلمس الواجهة. */
+const VG={f:{p:1.14,r:.97},m:{p:.72,r:.94}};
+let speakTok=0, speakingAll=false, tInt=0, srvAudio=null;
 
 function stripTags(s){
   return String(s||'').replace(/<br\s*\/?>/gi,' . ').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
@@ -431,42 +446,95 @@ function pickVoice(g){
   if(pool.length>1) return pool[g==='f'?0:1];
   return pool[0];
 }
+function hasServerVoice(){
+  try{ return !!(window.google && google.script && google.script.run && typeof google.script.run.narrate==='function'); }catch(e){ return false; }
+}
+const VOICES={
+  browser:{
+    id:'browser', label:'صوت الموبايل',
+    speak:function(text,done){
+      if(!window.speechSynthesis){ done&&done(); return; }
+      const tok=++speakTok;
+      const g=db.voice||'f', V=VG[g]||VG.f, v=pickVoice(g);
+      const list=chunksOf(text);
+      if(!list.length){ done&&done(); return; }
+      let i=0;
+      const next=function(){
+        if(tok!==speakTok) return;
+        if(i>=list.length){ done&&done(); return; }
+        const u=new SpeechSynthesisUtterance(list[i++]);
+        if(v) u.voice=v;
+        u.lang=(v&&v.lang)||'ar-EG';
+        u.pitch=V.p; u.rate=V.r; u.volume=1;
+        u.onend=next; u.onerror=next;
+        try{ speechSynthesis.speak(u); }catch(e){ next(); }
+      };
+      next();
+    },
+    stop:function(){ speakTok++; try{ speechSynthesis.cancel(); }catch(e){} }
+  },
+  server:{
+    id:'server', label:'صوت طبيعي من السيرفر',
+    speak:function(text,done){
+      if(!hasServerVoice()){ VOICES.browser.speak(text,done); return; }
+      const tok=++speakTok;
+      const list=chunksOf(text,420);
+      let i=0;
+      const next=function(){
+        if(tok!==speakTok) return;
+        if(i>=list.length){ done&&done(); return; }
+        const part=list[i++];
+        try{
+          google.script.run
+            .withSuccessHandler(function(res){
+              if(tok!==speakTok) return;
+              let j=null;
+              try{ j=(typeof res==='string')?JSON.parse(res):res; }catch(e){ j=null; }
+              if(!j||!j.audio){ VOICES.browser.speak(part,done); return; }
+              try{
+                srvAudio=new Audio('data:audio/mpeg;base64,'+j.audio);
+                srvAudio.onended=next;
+                srvAudio.onerror=function(){ VOICES.browser.speak(part,done); };
+                const pr=srvAudio.play();
+                if(pr&&pr.catch) pr.catch(function(){ VOICES.browser.speak(part,done); });
+              }catch(e){ VOICES.browser.speak(part,done); }
+            })
+            .withFailureHandler(function(){ VOICES.browser.speak(part,done); })
+            .narrate(JSON.stringify({text:part,gender:db.voice||'f'}));
+        }catch(e){ VOICES.browser.speak(part,done); }
+      };
+      next();
+    },
+    stop:function(){ speakTok++; try{ if(srvAudio){ srvAudio.pause(); srvAudio=null; } }catch(e){} try{ speechSynthesis.cancel(); }catch(e){} }
+  }
+};
+function narrator(){
+  if(db.voiceSrc==='server'||(db.voiceSrc!=='browser'&&hasServerVoice())) return VOICES.server;
+  return VOICES.browser;
+}
 function voiceLabel(){
+  const n=narrator();
+  if(n.id==='server') return 'الصوت: طبيعي من السيرفر ('+(db.voice==='m'?'راجل':'ست')+').';
   const ar=arVoices(), v=pickVoice(db.voice||'f');
-  if(!ar.length) return 'مفيش صوت عربي مسجّل على الجهاز ده. هجرّب أقرا بالصوت الافتراضي، ولو مش سامع حاجة نزّل صوت عربي (Google TTS) من إعدادات الموبايل.';
-  return 'الصوت اللي هيقرا: '+(v?v.name:'العربي الافتراضي')+' · فيه '+ar.length+' صوت عربي على الجهاز.';
+  if(!ar.length) return 'الصوت: صوت الموبايل. مفيش صوت عربي مسجّل على الجهاز ده، فلو مش سامع حاجة نزّل صوت عربي (Google TTS) من إعدادات الموبايل.';
+  return 'الصوت: صوت الموبايل ('+(v?v.name:'العربي الافتراضي')+') · '+ar.length+' صوت عربي على الجهاز.';
 }
 function markVoice(){
   const g=db.voice||'f';
   document.querySelectorAll('#vseg button,#vseg2 button').forEach(function(b){ b.classList.toggle('on',b.dataset.g===g); });
   document.querySelectorAll('#vseg3 button').forEach(function(b){ b.classList.toggle('on',(b.dataset.g==='on')===!!db.timer); });
+  document.querySelectorAll('#vseg4 button').forEach(function(b){ b.classList.toggle('on',b.dataset.g===(db.timerMode||'auto')); });
   const n=document.getElementById('voiceNote'); if(n) n.textContent=voiceLabel();
+  renderDefPick();
 }
 function setVoice(g){ db.voice=g; saveDB(); markVoice(); stopSpeak(); }
-function setTimer(on){ db.timer=!!on; saveDB(); markVoice(); if(cur){ if(db.timer) startChallenge(false); else renderTimer(); } }
+function setTimer(on){ db.timer=!!on; saveDB(); markVoice(); if(cur){ if(db.timer) ensureChallenge(); else renderTimer(); } }
+function setTimerMode(m){ db.timerMode=m; saveDB(); markVoice(); if(cur&&!cur.challenge&&db.timer) ensureChallenge(); }
 
-function speakText(text,onDone){
-  if(!window.speechSynthesis){ onDone&&onDone(); return; }
-  speakTok++; try{ speechSynthesis.cancel(); }catch(e){}
-  const tok=speakTok, g=db.voice||'f', V=VG[g]||VG.f, v=pickVoice(g);
-  const list=chunksOf(text);
-  if(!list.length){ onDone&&onDone(); return; }
-  let i=0;
-  const next=function(){
-    if(tok!==speakTok) return;
-    if(i>=list.length){ onDone&&onDone(); return; }
-    const u=new SpeechSynthesisUtterance(list[i++]);
-    if(v) u.voice=v;
-    u.lang=(v&&v.lang)||'ar-EG';
-    u.pitch=V.p; u.rate=V.r; u.volume=1;
-    u.onend=next; u.onerror=next;
-    try{ speechSynthesis.speak(u); }catch(e){ next(); }
-  };
-  next();
-}
+function speakText(text,onDone){ narrator().speak(text,onDone); }
 function stopSpeak(){
+  narrator().stop();
   speakTok++; speakingAll=false;
-  try{ speechSynthesis.cancel(); }catch(e){}
   const b=document.getElementById('speakStop'), s=document.getElementById('speakNow');
   if(b) b.classList.add('hide');
   if(s) s.classList.remove('speaking');
@@ -497,33 +565,62 @@ function speakAll(){
 }
 function speakSample(){ speakText('أهلا بيك. أنا هشرح لك السلايدات بالمصري، والمصطلحات الطبية هتسمعها بالإنجليزي زي ما هي، زي الـ brachial plexus والـ median nerve.'); }
 
-/* ==================== التحدي / التايمر ==================== */
-function challengeFor(){
+/* ==================== التحدي: تقدير الموقع أو وقت تختاره ==================== */
+function estMinutes(){
+  let m=Number(cur&&cur.minutes)||0;
+  if(!(m>=3&&m<=120)) m=Math.round((((cur&&cur.slides)||[]).length||10)*1.1);
+  return Math.max(4,Math.min(90,m));
+}
+function challengeFor(minutes){
   if(!cur) return null;
-  if(!cur.challenge){
-    let m=Number(cur.minutes)||0;
-    if(!(m>=3&&m<=120)) m=Math.round(((cur.slides||[]).length||10)*1.1);
-    m=Math.max(4,Math.min(90,m));
-    cur.challenge={total:m*60,start:Date.now(),done:false};
+  if(!cur.challenge||minutes){
+    let m=Number(minutes)||0;
+    if(!m) m=estMinutes();
+    m=Math.max(2,Math.min(180,m));
+    cur.challenge={total:m*60,start:Date.now(),done:false,est:estMinutes()};
     saveDB();
   }
   return cur.challenge;
 }
-function startChallenge(force){
+function ensureChallenge(){
   if(!cur) return;
-  if(force) cur.challenge=null;
+  if(cur.challenge) return;
+  if((db.timerMode||'auto')==='ask'){ renderTimePick(); return; }
   challengeFor();
-  if(tInt) clearInterval(tInt);
-  tInt=setInterval(renderTimer,1000);
+  startTicker();
   renderTimer();
 }
+function chooseTime(m){
+  if(!cur) return;
+  cur.challenge=null;
+  challengeFor(m||0);
+  startTicker(); renderTimer();
+}
+function startTicker(){
+  if(tInt) clearInterval(tInt);
+  tInt=setInterval(renderTimer,1000);
+}
 function fmtT(s){ s=Math.max(0,Math.floor(s)); return ('0'+Math.floor(s/60)).slice(-2)+':'+('0'+(s%60)).slice(-2); }
+function renderTimePick(){
+  const row=document.getElementById('timeRow'), box=document.getElementById('timePick');
+  if(!row||!box||!cur) return;
+  if(!db.timer){ row.classList.add('hide'); return; }
+  const est=estMinutes(), curM=cur.challenge?Math.round(cur.challenge.total/60):0;
+  const opts=[0,5,10,15,20,30,45,60];
+  box.innerHTML=opts.map(function(m){
+    const on=(m===0&&curM===est)||(m&&curM===m);
+    return '<div class="anchip '+(on?'on':'')+'" data-m="'+m+'">'+(m?m+' د':'تقدير الموقع: '+est+' د')+'</div>';
+  }).join('');
+  box.querySelectorAll('.anchip').forEach(function(c){ c.onclick=function(){ chooseTime(+c.dataset.m); }; });
+  row.classList.remove('hide');
+}
 function renderTimer(){
   const el=document.getElementById('timerChip'); if(!el) return;
-  if(!db.timer||!cur||!cur.challenge){ el.classList.add('hide'); return; }
+  if(!db.timer||!cur){ el.classList.add('hide'); return; }
+  if(!cur.challenge){ el.classList.add('hide'); renderTimePick(); return; }
   const c=cur.challenge, left=c.total-Math.floor((Date.now()-c.start)/1000);
   el.classList.remove('hide');
-  el.innerHTML='⏱ '+fmtT(left)+' <small>'+(c.done?'خلص':'تحدي')+'</small>';
+  el.innerHTML='⏱ '+fmtT(left)+' <small>'+(c.done?'خلص · دوس تغيّر':'تحدي')+'</small>';
   el.classList.toggle('warn',left<=60&&!c.done);
   if(left<=0&&!c.done){ c.done=true; saveDB(); onExpire(); }
 }
@@ -540,7 +637,9 @@ function restartChallenge(){
   if(!cur) return;
   document.getElementById('expBanner').classList.remove('show');
   const m=document.getElementById('qmore'); if(m) m.classList.add('hide');
-  startChallenge(true); showTab('s');
+  cur.challenge=null; saveDB();
+  renderTimer(); startTicker();
+  showTab('s');
 }
 async function moreQuestions(){
   if(!cur) return;
@@ -560,8 +659,15 @@ async function moreQuestions(){
     qi=cur.questions.length-qs.length; renderQ();
   }catch(e){
     cur.answers={}; saveDB(); qi=0; renderQ();
-    const w=document.getElementById('qmore'); if(w) w.textContent='سؤال جديد';
   }finally{ btn.disabled=false; btn.textContent='سؤال جديد'; }
+}
+function renderDefPick(){
+  const box=document.getElementById('defPick'); if(!box) return;
+  const opts=[10,15,20,30,45];
+  box.innerHTML=opts.map(function(m){
+    return '<div class="anchip '+(m===(db.defMin||15)?'on':'')+'" data-m="'+m+'">'+m+' د</div>';
+  }).join('');
+  box.querySelectorAll('.anchip').forEach(function(c){ c.onclick=function(){ db.defMin=+c.dataset.m; saveDB(); renderDefPick(); }; });
 }
 
 /* ==================== أناتومي 3D ==================== */
@@ -584,11 +690,11 @@ function rotA(p,axis,ang){
 }
 function moveSpec(mv){
   const s=String(mv||'').toLowerCase();
-  if(/rotat/.test(s)) return {axis:'y',max:1.1,label:'rotation'};
-  if(/abduct|adduct|circum/.test(s)) return {axis:'z',max:1.0,label:'abduction'};
-  if(/exten/.test(s)) return {axis:'x',max:-1.15,label:'extension'};
-  if(/flex/.test(s)) return {axis:'x',max:1.25,label:'flexion'};
-  return {axis:'x',max:1.1,label:'action'};
+  if(/rotat/.test(s)) return {axis:'y',max:1.1,label:'لفّ (rotation)'};
+  if(/abduct|adduct|circum/.test(s)) return {axis:'z',max:1.0,label:'فتح (abduction)'};
+  if(/exten/.test(s)) return {axis:'x',max:-1.15,label:'فرد (extension)'};
+  if(/flex/.test(s)) return {axis:'x',max:1.25,label:'ثني (flexion)'};
+  return {axis:'x',max:1.1,label:'الحركة'};
 }
 function muscleMesh(shape){
   const s=String(shape||'').toLowerCase();
@@ -755,8 +861,8 @@ function anDraw(){
       const p0=proj(a),p1=proj(b),p2=proj(c);
       const z=(vp[q[0]][2]+vp[q[1]][2]+vp[q[2]][2]+vp[q[3]][2])/4;
       const sh=0.3+0.85*lam;
-      const spec2=Math.pow(lam,14)*70;
-      const col='rgb('+Math.min(255,Math.round(part.col[0]*sh+spec2))+','+Math.min(255,Math.round(part.col[1]*sh+spec2))+','+Math.min(255,Math.round(part.col[2]*sh+spec2))+')';
+      const sp2=Math.pow(lam,14)*70;
+      const col='rgb('+Math.min(255,Math.round(part.col[0]*sh+sp2))+','+Math.min(255,Math.round(part.col[1]*sh+sp2))+','+Math.min(255,Math.round(part.col[2]*sh+sp2))+')';
       quads.push({z:z,pts:[p0,p1,p2,proj(vs[q[3]])],col:col});
     }
   });
@@ -772,7 +878,6 @@ function anDraw(){
     ctx.strokeStyle=q.col; ctx.lineWidth=.7; ctx.stroke();
   });
 
-  /* العصب */
   const belly=V3.mix(A,B,.5);
   const root=[-0.95,-2.05,-0.2];
   const nerve=[root,
@@ -792,7 +897,6 @@ function anDraw(){
   ctx.stroke();
   ctx.restore();
 
-  /* العلامات */
   const lab=function(p,txt,col,dx,dy){
     const q=proj(p);
     ctx.beginPath(); ctx.arc(q[0],q[1],3.4,0,Math.PI*2); ctx.fillStyle=col; ctx.fill();
@@ -806,7 +910,7 @@ function anDraw(){
   };
   lab(A,'الأصل','#34d399',-46,0);
   lab(B,'المدخل','#60a5fa',46,0);
-  lab(belly,spec.label==='action'?'الحركة':spec.label,'#c4b5fd',0,-30);
+  lab(belly,spec.label,'#c4b5fd',0,-30);
   lab(root,'العصب','#fbbf24',-40,14);
 }
 (function(){

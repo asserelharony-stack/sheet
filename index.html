@@ -560,16 +560,22 @@ const VOICES={
           if(fin) return; fin=true;
           step();
         };
-        const bad=function(){
-          if(fin||dead) return; fin=true; dead=true;
+        const bad=function(why){
+          if(fin||dead) return; fin=true;
+          if(why==='blocked'){
+            document.querySelectorAll('.ttsmsg').forEach(function(el){ el.textContent='المتصفح منع الصوت يشتغل لوحده. دوس على "اسمع السلايد" تاني.'; el.style.display='block'; });
+            return;
+          }
+          dead=true;
           document.querySelectorAll('.ttsmsg').forEach(function(el){ el.textContent='صوت جوجل مش شغال من الشبكة دي، بجرب صوت الموبايل.'; el.style.display='block'; });
           VOICES.browser.speak(list.slice(i-1).join(' '),done);
         };
-        a.onended=ok; a.onerror=bad;
+        a.onended=ok;
+        a.onerror=function(){ bad('net'); };
         try{
           const pr=a.play();
-          if(pr&&pr.catch) pr.catch(bad);
-        }catch(e){ bad(); }
+          if(pr&&pr.catch) pr.catch(function(e){ bad(e&&e.name==='NotAllowedError'?'blocked':'net'); });
+        }catch(e){ bad('net'); }
       };
       step();
     },

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>شيت</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -561,6 +562,7 @@ const VOICES={
         };
         const bad=function(){
           if(fin||dead) return; fin=true; dead=true;
+          document.querySelectorAll('.ttsmsg').forEach(function(el){ el.textContent='صوت جوجل مش شغال من الشبكة دي، بجرب صوت الموبايل.'; el.style.display='block'; });
           VOICES.browser.speak(list.slice(i-1).join(' '),done);
         };
         a.onended=ok; a.onerror=bad;

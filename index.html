@@ -688,6 +688,7 @@ function chooseTime(m){
   if(!cur) return;
   cur.challenge=null;
   challengeFor(m||0);
+  const row=document.getElementById('timeRow'); if(row) row.classList.add('hide');
   startTicker(); renderTimer();
 }
 function startTicker(){
@@ -784,11 +785,11 @@ function rotA(p,axis,ang){
 }
 function moveSpec(mv){
   const s=String(mv||'').toLowerCase();
-  if(/rotat/.test(s)) return {axis:'y',max:1.1,label:'لفّ (rotation)'};
-  if(/abduct|adduct|circum/.test(s)) return {axis:'z',max:1.0,label:'فتح (abduction)'};
-  if(/exten/.test(s)) return {axis:'x',max:-1.15,label:'فرد (extension)'};
-  if(/flex/.test(s)) return {axis:'x',max:1.25,label:'ثني (flexion)'};
-  return {axis:'x',max:1.1,label:'الحركة'};
+  if(/rotat/.test(s)) return {axis:'y',max:1.0,label:'لفّ (rotation)'};
+  if(/abduct|adduct|circum/.test(s)) return {axis:'z',max:-0.95,label:'فتح (abduction)'};
+  if(/exten/.test(s)) return {axis:'z',max:-1.0,label:'فرد (extension)'};
+  if(/flex/.test(s)) return {axis:'z',max:1.15,label:'ثني (flexion)'};
+  return {axis:'z',max:1.0,label:'الحركة'};
 }
 function muscleMesh(shape){
   const s=String(shape||'').toLowerCase();
@@ -801,7 +802,7 @@ function muscleMesh(shape){
     const v=j/M, y=(v-.5)*2;
     const taper=Math.pow(Math.sin(Math.PI*Math.min(.999,Math.max(.001,v))),.42);
     const b=1-bell*Math.pow(Math.abs(y),1.7);
-    const r=(.15+.5*taper)*b;
+    const r=(.12+.4*taper)*b;
     for(let i=0;i<N;i++){
       const a=i/N*Math.PI*2;
       verts.push([Math.cos(a)*r*rx, y, Math.sin(a)*r*rz]);
@@ -917,14 +918,14 @@ function anDraw(){
   const spec=moveSpec(m.movement||m.action);
   const ang=AN.a*spec.max;
   const rot=function(p){ return rotA(p,spec.axis,ang); };
-  const A=[0,-1.7,0], B=rot([0,1.5,0]);
-  const baseLen=V3.len(V3.sub([0,1.5,0],A));
+  const A=[0,1.65,0], B=rot([0,-1.45,0]);
+  const baseLen=V3.len(V3.sub([0,-1.45,0],A));
   const curLen=V3.len(V3.sub(B,A));
   const rscale=Math.max(.9,Math.min(1.7,1+.6*(1-curLen/baseLen)));
 
   const parts=[];
-  parts.push({mesh:cylMesh([0,-2.1,0],[0,-0.07,0],.08,.12,12),col:[226,220,208]});
-  parts.push({mesh:cylMesh([0,.07,0],rot([0,1.95,0]),.115,.08,12),col:[226,220,208]});
+  parts.push({mesh:cylMesh([0,2.15,0],[0,0.08,0],.075,.115,12),col:[226,220,208]});
+  parts.push({mesh:cylMesh([0,-0.08,0],rot([0,-2.0,0]),.11,.07,12),col:[226,220,208]});
   parts.push({mesh:sphereMesh([0,0,0],.17),col:[206,200,190]});
   const mm=muscleMesh(m.shape);
   parts.push({mesh:{verts:placeMuscle(mm,A,B,rscale),quads:mm.quads},col:[186,62,58]});
@@ -973,10 +974,10 @@ function anDraw(){
   });
 
   const belly=V3.mix(A,B,.5);
-  const root=[-0.95,-1.95,-0.2];
+  const root=[-0.95,2.0,-0.2];
   const nerve=[root,
-    V3.add(V3.mix(root,belly,.34),[-0.28,.12,.26]),
-    V3.add(V3.mix(root,belly,.66),[.12,-.08,.3]),
+    V3.add(V3.mix(root,belly,.34),[-0.28,-.1,.26]),
+    V3.add(V3.mix(root,belly,.66),[.12,.06,.3]),
     V3.add(belly,[.2,.02,.18])];
   ctx.save();
   ctx.lineCap='round'; ctx.lineJoin='round';
@@ -1003,10 +1004,10 @@ function anDraw(){
     ctx.fillRect(x-tw/2-5,y-8,tw+10,16);
     ctx.fillStyle=col; ctx.fillText(txt,x,y);
   };
-  lab(A,'الأصل','#34d399',-46,0);
-  lab(B,'المدخل','#60a5fa',46,0);
-  lab(belly,spec.label,'#c4b5fd',0,-30);
-  lab(root,'العصب','#fbbf24',-42,16);
+  lab(A,'الأصل','#34d399',-44,0);
+  lab(B,'المدخل','#60a5fa',44,0);
+  lab(belly,spec.label,'#c4b5fd',0,-26);
+  lab(root,'العصب','#fbbf24',-44,-14);
 }
 (function(){
   const cv=document.getElementById('anCv'); if(!cv) return;

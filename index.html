@@ -195,7 +195,7 @@ label{font-size:12px;color:var(--mut);display:block;margin-top:14px}
         <div class="note" id="voiceNote"></div>
         <div class="sub" style="margin-top:14px">أصوات السيرفر: دوس على أي صوت تسمعه، واللي يعجبك اختاره.</div>
         <div class="anchips" id="vlist"></div>
-        <div class="note ttsmsg" style="display:none;color:#fca5a5"></div>
+        <div class="note ttsmsg" style="display:none;color:#b98b8b;font-size:10.5px;opacity:.9"></div>
         <h3 style="margin-top:22px">وقت التحدي</h3>
         <div class="sub">يا الموقع يحسب الوقت اللي المحاضرة محتاجاه، يا انت تختار وقتك. ولو الوقت خلص، ما بيوقفش، بيفضل يديك أسئلة.</div>
         <div class="vbar">
@@ -220,7 +220,7 @@ label{font-size:12px;color:var(--mut);display:block;margin-top:14px}
         <button class="btn" id="speakAllBtn" onclick="speakAll()">▶ اسمع الشرح كله</button>
         <button class="btn hide" id="speakStop" onclick="stopSpeak()">⏹ وقف</button>
       </div>
-      <div class="note ttsmsg" style="display:none;color:#fca5a5"></div>
+      <div class="note ttsmsg" style="display:none;color:#b98b8b;font-size:10.5px;opacity:.9"></div>
       <div class="vbar hide" id="timeRow">
         <span class="lbl">وقت التحدي:</span>
         <div class="anchips" id="timePick" style="margin:0"></div>
@@ -293,6 +293,8 @@ if(db.timer===undefined)db.timer=true;
 if(!db.voice)db.voice='f';
 if(!db.timerMode)db.timerMode='auto';
 if(!db.defMin)db.defMin=15;
+if(db.voiceOk!==true)db.voiceOk=false;
+if(!db.voiceSrc)db.voiceSrc='browser';
 let cur=null, si=0, qi=0, files=[];
 
 function go(v){
@@ -481,8 +483,10 @@ function pickVoice(g){
   if(pool.length>1) return pool[g==='f'?0:1];
   return pool[0];
 }
+let ttsOff=false;
 function hasServerVoice(){
-  try{ return !!(window.google && google.script && google.script.run && typeof google.script.run.narrate==='function'); }catch(e){ return false; }
+  if(ttsOff) return false;
+  try{ return !!(window.google && google.script && google.script.run && typeof google.script.run.tts==='function'); }catch(e){ return false; }
 }
 const VOICES={
   browser:{
@@ -558,8 +562,10 @@ function ttsCall(text,voice){
 }
 function ttsError(msg){
   ttsFails++;
-  document.querySelectorAll('.ttsmsg').forEach(function(el){ el.textContent='السيرفر: '+msg; el.style.display='block'; });
-  if(ttsFails>=3){ db.voiceSrc='browser'; saveDB(); markVoice(); }
+  db.voiceOk=false; db.voiceSrc='browser'; saveDB();
+  document.querySelectorAll('.ttsmsg').forEach(function(el){ el.textContent='صوت السيرفر مش شغال دلوقتي ('+msg+')، فبقولك بصوت الموبايل.'; el.style.display='block'; });
+  if(ttsFails>=2) ttsOff=true;
+  markVoice();
 }
 function playUrl(url,tok){
   return new Promise(function(res){
@@ -581,13 +587,13 @@ function playServer(part,tok){
   return ttsCall(part).then(function(j){
     const url=blobUrl(j.audio,j.mime);
     AUD[key]=url;
-    if(db.voiceSrc!=='server'){ db.voiceSrc='server'; saveDB(); markVoice(); }
+    if(db.voiceOk!==true){ db.voiceOk=true; db.voiceSrc='server'; saveDB(); markVoice(); }
     ttsFails=0;
     return playUrl(url,tok);
   });
 }
 function prefetch(text){
-  if(!hasServerVoice()) return;
+  if(!hasServerVoice() || db.voiceOk!==true) return;
   const list=chunksOf(text,1100);
   let i=0;
   const step=function(){
@@ -600,15 +606,14 @@ function prefetch(text){
   step();
 }
 function narrator(){
-  if(db.voiceSrc==='server'||(db.voiceSrc!=='browser'&&hasServerVoice())) return VOICES.server;
-  return VOICES.browser;
+  return (db.voiceOk===true && hasServerVoice()) ? VOICES.server : VOICES.browser;
 }
 function voiceLabel(){
   const n=narrator();
-  if(n.id==='server') return 'الصوت: طبيعي من السيرفر · '+(db.voice==='m'?'راجل':'ست')+' · '+voiceNameFor()+'.';
+  if(n.id==='server') return 'الصوت دلوقتي: صوت طبيعي من السيرفر · '+(db.voice==='m'?'راجل':'ست')+' · '+voiceNameFor()+'.';
   const ar=arVoices(), v=pickVoice(db.voice||'f');
-  if(!ar.length) return 'الصوت: صوت الموبايل. مفيش صوت عربي مسجّل على الجهاز ده، فلو مش سامع حاجة نزّل صوت عربي (Google TTS) من إعدادات الموبايل.';
-  return 'الصوت: صوت الموبايل ('+(v?v.name:'العربي الافتراضي')+') · '+ar.length+' صوت عربي على الجهاز · الصوت المختار للسيرفر: '+voiceNameFor()+'.';
+  if(!ar.length) return 'الصوت دلوقتي: صوت الموبايل. مفيش صوت عربي مسجّل على الجهاز، فلو مش سامع كلام نزّل صوت عربي (Google TTS) من إعدادات الموبايل.';
+  return 'الصوت دلوقتي: صوت الموبايل ('+(v?v.name:'العربي الافتراضي')+') · '+ar.length+' صوت عربي على الجهاز · صوت السيرفر لسه ما اشتغلش، وأول ما يشتغل هيتحول لوحده.';
 }
 function markVoice(){
   const g=db.voice||'f';
@@ -671,12 +676,17 @@ function setVoiceName(name){
 }
 function audition(name){
   const txt='أهلا بيك. أنا هشرح لك المحاضرة بالمصري، والـ blood pressure بيتقاس بالـ sphygmomanometer.';
-  if(hasServerVoice()){
-    ttsCall(txt,name).then(function(j){ playUrl(blobUrl(j.audio,j.mime),speakTok); })
-      .catch(function(e){ ttsError(e&&e.message?e.message:'مشكلة'); VOICES.browser.speak(txt); });
-  } else {
+  if(!hasServerVoice()){ VOICES.browser.speak(txt); return; }
+  ttsCall(txt,name).then(function(j){
+    db.voiceOk=true; db.voiceSrc='server'; saveDB(); markVoice();
+    playUrl(blobUrl(j.audio,j.mime),speakTok);
+  }).catch(function(e){
+    ttsFails++;
+    if(ttsFails>=2) ttsOff=true;
+    document.querySelectorAll('.ttsmsg').forEach(function(el){ el.textContent='صوت السيرفر لسه مش متفعّل، هسمعك صوت الموبايل دلوقتي.'; el.style.display='block'; });
+    markVoice();
     VOICES.browser.speak(txt);
-  }
+  });
 }
 function speakSample(){ speakText('أهلا بيك. أنا هشرح لك السلايدات بالمصري، والمصطلحات الطبية هتسمعها بالإنجليزي زي ما هي، زي الـ brachial plexus والـ median nerve.'); }
 

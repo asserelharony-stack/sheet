@@ -1218,22 +1218,30 @@ function chatTyping(on){
   el.classList.toggle('hide',!on);
   const box=document.getElementById('chatList'); if(box) box.scrollTop=box.scrollHeight;
 }
+function chatPick(j){
+  if(typeof j==='string') return j.trim();
+  if(Array.isArray(j)){
+    for(let i=j.length-1;i>=0;i--){ const v=chatPick(j[i]); if(v) return v; }
+    return '';
+  }
+  if(j&&typeof j==='object'){
+    const keys=['response','reply','reply_text','text','message','content','answer','output','result'];
+    for(let k=0;k<keys.length;k++){ const v=j[keys[k]]; if(typeof v==='string'&&v.trim()) return v.trim(); }
+    for(let k=0;k<keys.length;k++){ const v=j[keys[k]]; if(v&&typeof v==='object'){ const t=chatPick(v); if(t) return t; } }
+    const vals=Object.keys(j).map(function(x){ return j[x]; }).filter(function(v){ return typeof v==='string'&&v.trim(); });
+    if(vals.length===1) return vals[0].trim();
+  }
+  return '';
+}
 function chatParse(raw){
   const t=String(raw==null?'':raw).trim();
   if(!t) return {text:''};
   if(t.charAt(0)==='{'||t.charAt(0)==='['){
     try{
       const j=JSON.parse(t);
-      if(j&&typeof j==='object'){
-        let cand=j.reply||j.text||j.message||j.content||j.answer||j.output||j.response||j.result;
-        if(typeof cand==='string'&&cand.trim()) return {text:cand.trim()};
-        if(Array.isArray(j)&&typeof j[0]==='string') return {text:j.join(' ')};
-        if(j&&typeof j==='object'){
-          const vals=Object.keys(j).map(function(k){ return j[k]; }).filter(function(v){ return typeof v==='string'&&v.trim(); });
-          if(vals.length===1) return {text:vals[0].trim()};
-        }
-        return {bad:true,raw:t};
-      }
+      const got=chatPick(j);
+      if(got) return {text:got};
+      return {bad:true,raw:t};
     }catch(e){}
   }
   return {text:t};
